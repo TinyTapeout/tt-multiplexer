@@ -59,8 +59,16 @@ class ConfigNode:
 
 	def update_from_dict(self, upd_dict):
 		for k, nv in upd_dict.items():
-			if k not in self:
-				self[k] = nv
+			if nv is None:
+				# 'key: null' removes the key (at any depth)
+				self._cfg.pop(k, None)
+			elif k not in self:
+				if isinstance(nv, dict):
+					# Merge into an empty node so nested nulls are dropped too
+					self[k] = {}
+					self[k].update_from_dict(nv)
+				else:
+					self[k] = nv
 			else:
 				cv = self._cfg[k]
 				if isinstance(cv, ConfigNode):
